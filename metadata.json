@@ -1,0 +1,5 @@
+{
+  "name": "心眠自评",
+  "description": "睡眠质量自评、精神自评量表合集APP，包含ISI、PHQ-9、GAD-7等专业量表，支持历史记录追踪。",
+  "requestFramePermissions": []
+}

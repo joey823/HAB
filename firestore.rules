@@ -1,0 +1,91 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: assessments
+    // Document ID: auto-generated
+    // Fields:
+    //   - userId: string (required) - The ID of the user who took the assessment
+    //   - scaleId: string (required) - The ID of the scale taken
+    //   - scaleTitle: string (required) - The short title of the scale
+    //   - category: string (required) - 'sleep' or 'mental'
+    //   - score: number (required) - The total score
+    //   - severity: string (required) - The interpretation severity
+    //   - description: string (required) - The interpretation description
+    //   - answers: map (required) - Question IDs to option values
+    //   - createdAt: timestamp (required) - The time of completion
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+    
+    function uidUnchanged() {
+      return !('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid;
+    }
+    
+    function uidNotModified() {
+      return !('userId' in request.resource.data) || request.resource.data.userId == resource.data.userId;
+    }
+    
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+    
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidAssessment(data) {
+      return hasOnlyAllowedFields(['userId', 'scaleId', 'scaleTitle', 'category', 'score', 'severity', 'description', 'answers', 'createdAt']) &&
+             data.userId is string && data.userId.size() > 0 && data.userId.size() < 50 &&
+             data.scaleId is string && data.scaleId.size() > 0 && data.scaleId.size() < 50 &&
+             data.scaleTitle is string && data.scaleTitle.size() > 0 && data.scaleTitle.size() < 100 &&
+             data.category is string && data.category in ['insomnia', 'sleepiness', 'osa', 'rls', 'circadian', 'cognition', 'special', 'sleep', 'mental'] &&
+             data.score is number && data.score >= 0 && data.score <= 100 &&
+             data.severity is string && data.severity.size() > 0 && data.severity.size() < 100 &&
+             data.description is string && data.description.size() > 0 && data.description.size() < 500 &&
+             data.answers is map && data.answers.size() <= 50 &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /assessments/{assessmentId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && 
+                    isOwner(request.resource.data.userId) && 
+                    uidUnchanged() && 
+                    isValidAssessment(request.resource.data);
+      allow update: if isDocOwner() && 
+                    isOwner(request.resource.data.userId) && 
+                    uidNotModified() && 
+                    isValidAssessment(request.resource.data) &&
+                    request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isDocOwner();
+    }
+  }
+}

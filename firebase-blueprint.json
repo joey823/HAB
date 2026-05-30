@@ -1,0 +1,56 @@
+{
+  "entities": {
+    "Assessment": {
+      "title": "Assessment",
+      "description": "A user's completed assessment scale result.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The ID of the user who took the assessment."
+        },
+        "scaleId": {
+          "type": "string",
+          "description": "The ID of the scale taken (e.g., 'isi', 'phq9')."
+        },
+        "scaleTitle": {
+          "type": "string",
+          "description": "The short title of the scale."
+        },
+        "category": {
+          "type": "string",
+          "description": "The category of the scale ('sleep' or 'mental')."
+        },
+        "score": {
+          "type": "number",
+          "description": "The total calculated score."
+        },
+        "severity": {
+          "type": "string",
+          "description": "The interpretation severity string."
+        },
+        "description": {
+          "type": "string",
+          "description": "The detailed interpretation description."
+        },
+        "answers": {
+          "type": "object",
+          "description": "A map of question IDs to selected option values."
+        },
+        "createdAt": {
+          "type": "timestamp",
+          "description": "The time the assessment was completed."
+        }
+      },
+      "required": ["userId", "scaleId", "scaleTitle", "category", "score", "severity", "description", "answers", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/assessments/{assessmentId}": {
+      "schema": {
+        "$ref": "#/entities/Assessment"
+      },
+      "description": "Stores user assessment results."
+    }
+  }
+}
